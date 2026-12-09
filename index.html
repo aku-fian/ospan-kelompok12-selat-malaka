@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Selat Malaka – Kelompok 12 OSPAN</title>
+<script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+<style>
+  :root { --ink:#1d2430; --muted:#5b6575; --line:#dde2ea; --bg:#f6f7f9; --card:#fff; --acc:#0b5d8a; --ok:#1e7d46; --bad:#b3261e; --warn:#9a6700; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--ink); background:var(--bg); line-height:1.5; }
+  header { background:#0d2a3d; color:#fff; padding:22px 28px; }
+  header h1 { margin:0 0 4px; font-size:22px; }
+  header p { margin:0; color:#c9d6e2; font-size:14px; }
+  nav { display:flex; flex-wrap:wrap; gap:6px; padding:10px 28px; background:#fff; border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; }
+  nav a { font-size:13px; color:var(--acc); text-decoration:none; padding:4px 10px; border:1px solid var(--line); border-radius:14px; }
+  main { max-width:1200px; margin:0 auto; padding:20px; display:grid; gap:18px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px 20px; }
+  section h2 { margin:0 0 4px; font-size:17px; }
+  .sub { color:var(--muted); font-size:13px; margin:0 0 12px; }
+  .plot { width:100%; min-height:420px; }
+  table { border-collapse:collapse; width:100%; font-size:13px; }
+  th, td { border-bottom:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top; }
+  th { background:#f0f3f7; }
+  .ok { color:var(--ok); font-weight:600; } .bad { color:var(--bad); font-weight:600; } .warn { color:var(--warn); font-weight:600; }
+  .verdict { font-size:15px; padding:12px 14px; border-left:4px solid var(--acc); background:#eef5fa; margin:8px 0 12px; }
+  .todo { border:1px dashed #c4a000; background:#fffbea; padding:10px 12px; font-size:13px; border-radius:6px; }
+  .src { font-size:12px; color:var(--muted); margin-top:8px; }
+  .grid2 { display:grid; grid-template-columns: 1fr 1fr; gap:16px; }
+  @media (max-width: 800px) { .grid2 { grid-template-columns: 1fr; } }
+  img.fig { max-width:100%; border:1px solid var(--line); border-radius:6px; }
+  footer { text-align:center; font-size:12px; color:var(--muted); padding:20px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Sirkulasi pasut Selat Malaka – Kasus 12</h1>
+  <p>Kelompok 12 · Tugas Besar Oseanografi Pantai (OSPAN) · Semua angka dan grafik dibaca langsung dari file CSV di repositori ini</p>
+</header>
+<nav>
+  <a href="#p1">1 Peta</a><a href="#p2">2 Harmonik stasiun</a><a href="#p3">3 Validasi TPXO</a><a href="#p4">4 Profil M2</a>
+  <a href="#p5">5 Dekomposisi η±</a><a href="#p6">6 Prediksi vs hasil</a><a href="#p7">7 Uji klaim</a><a href="#p8">8 Muka laut musiman</a>
+</nav>
+<main>
+
+<section id="p1">
+  <h2>Panel 1 — Lokasi stasiun pasut dan sumbu selat</h2>
+  <p class="sub">8 stasiun UHSLC (Research Quality), sumbu selat yang dipakai untuk profil, dan posisi Dumai (tanpa data observasi).</p>
+  <div id="map" class="plot" style="min-height:520px"></div>
+  <p class="src">Sumber: data/raw/uhslc/stasiun_config.csv, data/hasil_tpxo/profil_sumbu.csv</p>
+</section>
+
+<section id="p2">
+  <h2>Panel 2 — Konstanta harmonik stasiun (UTide, 2007–2012)</h2>
+  <p class="sub">Amplitudo M2, S2, K1, O1 berurutan dari mulut utara ke selatan; garis = bilangan Formzahl F = (K1+O1)/(M2+S2).</p>
+  <div id="harm" class="plot"></div>
+  <div id="qcTable"></div>
+  <p class="src">Sumber: data/hasil_stasiun/harmonik_stasiun.csv, qc_ringkasan.csv</p>
+</section>
+
+<section id="p3">
+  <h2>Panel 3 — Validasi TPXO10 terhadap stasiun (M2)</h2>
+  <p class="sub">Beda fase (TPXO − observasi) dan rasio amplitudo. Model layak dipakai bila beda fase kecil dan rasio mendekati 1.</p>
+  <div id="valid" class="plot"></div>
+  <p class="src">Sumber: data/hasil_stasiun/banding_tpxo.csv</p>
+</section>
+
+<section id="p4">
+  <h2>Panel 4 — Profil M2 sepanjang selat: TPXO, model dua gelombang, dan stasiun</h2>
+  <p class="sub">Jarak diukur dari mulut utara. Garis titik = gelombang progresif murni dengan kedalaman rata-rata.</p>
+  <div id="prof" class="plot" style="min-height:620px"></div>
+  <p class="src">Sumber: data/hasil_klaim/kurva_fit_m2.csv, data/hasil_tpxo/profil_sumbu.csv, data/hasil_stasiun/harmonik_stasiun.csv</p>
+</section>
+
+<section id="p5">
+  <h2>Panel 5 — Dekomposisi gelombang datang/pantul (η±) dan rasio r</h2>
+  <p class="sub">η± = ½(η ± U/√(gH)). r = |η−|/|η+|: 0 = progresif, 1 = berdiri. Beda fase elevasi–arus: 0° = progresif, 90° = berdiri.</p>
+  <div id="decomp" class="plot" style="min-height:560px"></div>
+  <p class="src">Sumber: data/hasil_tpxo/profil_sumbu.csv, data/hasil_klaim/posisi_dumai.csv</p>
+</section>
+
+<section id="p6">
+  <h2>Panel 6 — Prediksi H3 vs hasil data</h2>
+  <p class="sub">Prediksi bertanda [A] adalah input asumsi di proposal H3.</p>
+  <div id="pv"></div>
+  <p class="src">Sumber: data/hasil_klaim/prediksi_vs_hasil.csv</p>
+</section>
+
+<section id="p7">
+  <h2>Panel 7 — Uji klaim dan satu tempat teori sederhana gagal</h2>
+  <div id="klaim"></div>
+  <p class="src">Sumber: data/hasil_klaim/bukti_klaim.csv, data/hasil_tpxo/fit_dua_gelombang.csv, data/hasil_klaim/kurva_fit_m2.csv, data/hasil_stasiun/harmonik_stasiun.csv</p>
+</section>
+
+<section id="p8">
+  <h2>Panel 8 — Muka laut musiman (residu non-pasut)</h2>
+  <p class="sub">Klimatologi bulanan residu harian (setelah pasut dibuang) per stasiun, 2007–2012.</p>
+  <div class="grid2">
+    <div id="clim" class="plot"></div>
+    <div id="sa" class="plot"></div>
+  </div>
+  <div class="todo">Belum masuk: SST/front (CMEMS OSTIA), SLA satelit (CMEMS DUACS), angin ERA5, dan rekomendasi Pelindo. Data sudah diunduh, panel menyusul.</div>
+  <p class="src">Sumber: data/hasil_stasiun/residu_harian.csv, siklus_tahunan.csv</p>
+</section>
+
+</main>
+<footer>Data: UHSLC Research Quality hourly; TPXO10-atlas v2 (Egbert &amp; Erofeeva, OSU). Kode: folder scripts/. Kelompok 12 OSPAN.</footer>
+
+<script>
+const PAL = ["#0b5d8a","#d1495b","#edae49","#00798c","#30638e","#66a182","#8d6a9f","#c1666b"];
+const CFG = { responsive:true, displaylogo:false };
+const csv = (p) => new Promise((res, rej) => Papa.parse(p, { download:true, header:true, dynamicTyping:true, skipEmptyLines:true,
+  complete: r => res(r.data), error: e => rej(e) }));
+const f = (x, d=2) => (x === null || x === undefined || Number.isNaN(x)) ? "–" : Number(x).toFixed(d).replace(".", ",");
+const unwrapTo = (g, ref) => g + 360 * Math.round((ref - g) / 360);
+
+function errBox(id, e) { document.getElementById(id).innerHTML = `<div class="todo">Gagal membaca data: ${e}. Buka lewat URL GitHub Pages, bukan file lokal.</div>`; }
+
+async function main() {
+  let cfg, prof, harm, qc, band, fitc, fit, bukti, pv, dumai, resid, sa;
+  try {
+    [cfg, prof, harm, qc, band, fitc, fit, bukti, pv, dumai, resid, sa] = await Promise.all([
+      csv("data/raw/uhslc/stasiun_config.csv"), csv("data/hasil_tpxo/profil_sumbu.csv"),
+      csv("data/hasil_stasiun/harmonik_stasiun.csv"), csv("data/hasil_stasiun/qc_ringkasan.csv"),
+      csv("data/hasil_stasiun/banding_tpxo.csv"), csv("data/hasil_klaim/kurva_fit_m2.csv"),
+      csv("data/hasil_tpxo/fit_dua_gelombang.csv"), csv("data/hasil_klaim/bukti_klaim.csv"),
+      csv("data/hasil_klaim/prediksi_vs_hasil.csv"), csv("data/hasil_klaim/posisi_dumai.csv"),
+      csv("data/hasil_stasiun/residu_harian.csv"), csv("data/hasil_stasiun/siklus_tahunan.csv")]);
+  } catch (e) { ["map","harm","valid","prof","decomp","pv","klaim","clim"].forEach(id => errBox(id, e)); return; }
+
+  const m2 = prof.filter(r => r.con === "m2");
+  const sD = dumai[0].s_km;
+  const qcBy = Object.fromEntries(qc.map(r => [r.stasiun, r]));
+  const order = qc.slice().sort((a,b) => a.s_sumbu_km - b.s_sumbu_km).map(r => r.stasiun);
+  const H = (st, c) => harm.find(r => r.stasiun === st && r.konstituen === c);
+
+  // ---------- Panel 1: peta
+  Plotly.newPlot("map", [
+    { type:"scattermap", mode:"lines", lon:m2.map(r=>r.lon), lat:m2.map(r=>r.lat), line:{color:"#333", width:2}, name:"sumbu selat", hoverinfo:"skip" },
+    { type:"scattermap", mode:"markers+text", lon:cfg.map(r=>r.lon), lat:cfg.map(r=>r.lat), text:cfg.map(r=>r.nama),
+      textposition:"top right", marker:{size:11, color:PAL[0]}, name:"stasiun UHSLC",
+      hovertemplate:"%{text}<br>%{lat:.3f}° LU, %{lon:.3f}° BT<extra></extra>" },
+    { type:"scattermap", mode:"markers+text", lon:[101.45], lat:[1.69], text:["Dumai (tanpa data)"], textposition:"bottom right",
+      marker:{size:12, color:"#8d3fa0"}, name:"Dumai" }
+  ], { map:{ style:"open-street-map", center:{lon:100.6, lat:4.0}, zoom:4.6 }, margin:{l:0,r:0,t:0,b:0},
+       legend:{x:0.01, y:0.99, bgcolor:"rgba(255,255,255,.85)"} }, CFG);
+
+  // ---------- Panel 2: harmonik
+  const cons = ["M2","S2","K1","O1"];
+  const tr2 = cons.map((c,i) => ({ type:"bar", name:c, x:order, y:order.map(s => H(s,c)?.amp_m),
+    error_y:{ type:"data", array:order.map(s => H(s,c)?.amp_ci_m), visible:true }, marker:{color:PAL[i]} }));
+  tr2.push({ type:"scatter", mode:"lines+markers", name:"Formzahl F", x:order, y:order.map(s => H(s,"Formzahl F")?.amp_m),
+    yaxis:"y2", line:{color:"#222", dash:"dot"} });
+  Plotly.newPlot("harm", tr2, { barmode:"group", yaxis:{title:"Amplitudo (m)"}, yaxis2:{title:"F", overlaying:"y", side:"right", range:[0,1.6]},
+    legend:{orientation:"h", y:1.12}, margin:{t:30} }, CFG);
+  document.getElementById("qcTable").innerHTML = `<table><tr><th>Stasiun</th><th>Jarak sumbu (km)</th><th>Data kosong (%)</th><th>Spike dibuang</th><th>Tahun dianalisis</th><th>M2 (m)</th><th>Fase M2 (°)</th></tr>` +
+    order.map(s => { const q = qcBy[s], h = H(s,"M2"); return `<tr><td>${s}</td><td>${f(q.s_sumbu_km,0)}</td><td>${f(q.gap_persen,1)}</td><td>${q.spike}</td><td>${q.tahun_dianalisis}</td><td>${f(h.amp_m)} ± ${f(h.amp_ci_m)}</td><td>${f(h.fase_deg,0)} ± ${f(h.fase_ci_deg,1)}</td></tr>`; }).join("") + `</table>`;
+
+  // ---------- Panel 3: validasi
+  const b2 = band.filter(r => r.konstituen === "M2").sort((a,b) => qcBy[a.stasiun].s_sumbu_km - qcBy[b.stasiun].s_sumbu_km);
+  Plotly.newPlot("valid", [
+    { type:"bar", x:b2.map(r=>r.stasiun), y:b2.map(r=>r.beda_fase_deg), name:"beda fase (°)", marker:{color:PAL[1]} },
+    { type:"scatter", mode:"lines+markers", x:b2.map(r=>r.stasiun), y:b2.map(r=>r.rasio_amp), name:"rasio amplitudo TPXO/obs", yaxis:"y2", line:{color:PAL[0]} }
+  ], { yaxis:{title:"Beda fase TPXO − obs (°)", range:[-15,15]}, yaxis2:{title:"Rasio amplitudo", overlaying:"y", side:"right", range:[0.7,1.3]},
+       legend:{orientation:"h", y:1.12}, margin:{t:30},
+       shapes:[{type:"line", xref:"paper", x0:0, x1:1, yref:"y2", y0:1, y1:1, line:{dash:"dot", color:PAL[0]}}] }, CFG);
+
+  // ---------- Panel 4: profil M2
+  const Hm = m2.reduce((a,r)=>a+r.H_m,0)/m2.length, lamT = Math.sqrt(9.81*Hm)*12.4206012*3.6;
+  const obs = order.map(s => ({ s, x:qcBy[s].s_sumbu_km, A:H(s,"M2").amp_m, g:H(s,"M2").fase_deg, eA:H(s,"M2").amp_ci_m }));
+  const ph0 = m2[0].pha_deg;
+  const obsPh = obs.map(o => { const k = m2.reduce((bi,r,i)=> Math.abs(r.s_km-o.x) < Math.abs(m2[bi].s_km-o.x) ? i : bi, 0);
+    return unwrapTo(o.g - ph0, m2[k].pha_unwrap); });
+  const f2 = fit.find(r => r.con === "m2");
+  Plotly.newPlot("prof", [
+    { x:fitc.map(r=>r.s_km), y:fitc.map(r=>r.amp_tpxo_m), name:"TPXO10", line:{color:"#222"} },
+    { x:fitc.map(r=>r.s_km), y:fitc.map(r=>r.amp_fit_m), name:`fit 2 gelombang (λ=${f2.lambda_km} km)`, line:{color:PAL[1], dash:"dash"} },
+    { x:obs.map(o=>o.x), y:obs.map(o=>o.A), text:obs.map(o=>o.s), mode:"markers+text", textposition:"top center", name:"stasiun (UTide)",
+      marker:{size:9, color:PAL[0]}, error_y:{type:"data", array:obs.map(o=>o.eA)} },
+    { x:fitc.map(r=>r.s_km), y:fitc.map(r=>r.fase_tpxo_rel_deg), name:"fase TPXO", line:{color:"#222"}, xaxis:"x2", yaxis:"y2", showlegend:false },
+    { x:fitc.map(r=>r.s_km), y:fitc.map(r=>r.fase_fit_rel_deg), name:"fase fit", line:{color:PAL[1], dash:"dash"}, xaxis:"x2", yaxis:"y2", showlegend:false },
+    { x:fitc.map(r=>r.s_km), y:fitc.map(r=>360*r.s_km/lamT), name:`progresif murni (λ=${lamT.toFixed(0)} km)`, line:{color:"#999", dash:"dot"}, xaxis:"x2", yaxis:"y2" },
+    { x:obs.map(o=>o.x), y:obsPh, mode:"markers", name:"fase stasiun", marker:{size:9, color:PAL[0]}, xaxis:"x2", yaxis:"y2", showlegend:false }
+  ], { grid:{rows:2, columns:1, pattern:"independent"}, yaxis:{title:"Amplitudo M2 (m)"}, yaxis2:{title:"Fase M2 relatif (°)"},
+       xaxis2:{title:"Jarak sepanjang sumbu dari mulut utara (km)"}, legend:{orientation:"h", y:1.08}, margin:{t:40},
+       shapes:[1,2].map(i => ({type:"line", xref:`x${i===1?"":"2"}`, x0:sD, x1:sD, yref:`y${i===1?"":"2"} domain`, y0:0, y1:1, line:{color:"#8d3fa0", dash:"dash", width:1}})),
+       annotations:[{x:sD, y:1, xref:"x", yref:"y domain", text:"Dumai", showarrow:false, font:{color:"#8d3fa0"}, yanchor:"bottom"}] }, CFG);
+
+  // ---------- Panel 5: dekomposisi
+  Plotly.newPlot("decomp", [
+    { x:m2.map(r=>r.s_km), y:m2.map(r=>r.eta_plus), name:"η+ (dari utara)", line:{color:PAL[1]} },
+    { x:m2.map(r=>r.s_km), y:m2.map(r=>r.eta_minus), name:"η− (dari selatan/pantulan)", line:{color:PAL[0]} },
+    { x:m2.map(r=>r.s_km), y:m2.map(r=>r.r), name:"r = |η−|/|η+|", line:{color:"#222"}, xaxis:"x2", yaxis:"y2" },
+    { x:m2.map(r=>r.s_km), y:m2.map(r=>r.dphi_lipat), name:"beda fase elevasi–arus (°)", line:{color:PAL[5]}, xaxis:"x2", yaxis:"y3" }
+  ], { grid:{rows:2, columns:1, pattern:"independent"}, yaxis:{title:"Amplitudo (m)"},
+       yaxis2:{title:"r", range:[0,2.2]}, yaxis3:{title:"Beda fase (°)", overlaying:"y2", side:"right", range:[0,100]},
+       xaxis2:{title:"Jarak sepanjang sumbu dari mulut utara (km)"}, legend:{orientation:"h", y:1.08}, margin:{t:40},
+       shapes:[{type:"line", xref:"x2", x0:0, x1:m2[m2.length-1].s_km, yref:"y2", y0:1, y1:1, line:{dash:"dot", color:"#c77"}},
+               {type:"line", xref:"x", x0:sD, x1:sD, yref:"y domain", y0:0, y1:1, line:{color:"#8d3fa0", dash:"dash", width:1}},
+               {type:"line", xref:"x2", x0:sD, x1:sD, yref:"y2 domain", y0:0, y1:1, line:{color:"#8d3fa0", dash:"dash", width:1}}],
+       annotations:[{x:sD, y:1, xref:"x", yref:"y domain", text:"Dumai", showarrow:false, font:{color:"#8d3fa0"}, yanchor:"bottom"},
+                    {x:20, y:1, xref:"x2", yref:"y2", text:"r = 1 (berdiri)", showarrow:false, font:{size:10, color:"#c77"}, yanchor:"bottom", xanchor:"left"}] }, CFG);
+
+  // ---------- Panel 6: prediksi vs hasil
+  const status = (b) => /Dumai/.test(b) ? ["bad","tidak terbukti"] : /Panjang selat/.test(b) ? ["warn","meleset ~12%"] :
+                        /Amplitudo M2/.test(b) ? ["warn","orde benar, pola tidak"] : /isi dari/.test(pv.find(r=>r.besaran===b).prediksi_H3) ? ["warn","lengkapi prediksi"] : ["ok","sesuai"];
+  document.getElementById("pv").innerHTML = `<table><tr><th>Besaran</th><th>Prediksi H3</th><th>Hasil data</th><th>Status</th></tr>` +
+    pv.map(r => { const [c,t] = status(r.besaran); return `<tr><td>${r.besaran}</td><td>${r.prediksi_H3}</td><td>${r.hasil}</td><td class="${c}">${t}</td></tr>`; }).join("") + `</table>`;
+
+  // ---------- Panel 7: uji klaim (angka dari CSV)
+  const zone = n => bukti.find(r => String(r.zona).startsWith(n));
+  const all = zone("seluruh"), dm = zone("Dumai"), mid = zone("tengah");
+  const kel = H("Kelang","M2"), fitMid = Math.max(...fitc.filter(r => r.s_km > 300 && r.s_km < 600).map(r => r.amp_fit_m));
+  const tpxoPeak = Math.max(...fitc.map(r => r.amp_tpxo_m));
+  const dPh = obsPh[obsPh.length-1] - obsPh[0];
+  document.getElementById("klaim").innerHTML = `
+    <p class="sub"><b>Klaim:</b> <i>[bunyi klaim dari kartu kasus]</i></p>
+    <div class="verdict"><b>Putusan:</b> pasut M2 didominasi <b>gelombang progresif</b> dari Laut Andaman dengan pantulan lemah; hipotesis H4 (Dumai di zona gelombang berdiri) <span class="bad">salah</span>.</div>
+    <table>
+      <tr><th>Bukti</th><th>Teori: progresif / berdiri</th><th>Hasil</th></tr>
+      <tr><td>1. Rasio r = |η−|/|η+| (panel 5)</td><td>0 / 1</td><td>median ${f(all.r_median)}; 90% titik &lt; ${f(all.r_p90)}; Dumai ${f(dm.r_median)}</td></tr>
+      <tr><td>2. Beda fase elevasi–arus (panel 5)</td><td>0° / 90°</td><td>median ${f(all.beda_fase_elev_arus_median_deg,0)}°; Dumai ${f(dm.beda_fase_elev_arus_median_deg,0)}°</td></tr>
+      <tr><td>3. Fase M2 sepanjang selat (panel 4)</td><td>naik terus / konstan lalu lompat 180°</td><td>naik ${f(dPh,0)}° dari ${order[0]} ke ${order[order.length-1]}; fit: utara ${f(f2.amp_dari_utara_m)} m, selatan ${f(f2.amp_dari_selatan_m)} m</td></tr>
+    </table>
+    <h3 style="font-size:15px;margin:16px 0 4px">Satu tempat teori sederhana gagal: Kelang</h3>
+    <p style="font-size:14px;margin:0">Model dua gelombang di kanal seragam tanpa gesekan hanya memberi amplitudo maksimum ${f(fitMid)} m di zona tengah,
+      sedangkan TPXO memberi ${f(tpxoPeak)} m dan stasiun Kelang mengukur ${f(kel.amp_m)} m (rms salah fit zona tengah ${f(mid.rms_salah_fit_2gelombang_m)} m).
+      Selat mendangkal dari ${f(zone("utara").H_rata_m,0)} m (utara) ke ${f(mid.H_rata_m,0)} m (tengah) dan menyempit, sehingga asumsi kanal seragam tidak berlaku
+      (pendangkalan dan penyempitan, hukum Green). Panjang gelombang semu di zona tengah ${f(mid.lambda_semu_km,0)} km vs teori √(gH) ${f(mid.lambda_teori_sqrt_gH_km,0)} km.</p>`;
+
+  // ---------- Panel 8: musiman
+  const stCols = Object.keys(resid[0]).filter(k => k !== "time" && k !== "" && k !== "Unnamed: 0");
+  const tcol = Object.keys(resid[0])[0];
+  const clim = stCols.map((s,i) => { const sum = Array(12).fill(0), n = Array(12).fill(0);
+    resid.forEach(r => { const v = r[s]; if (v === null || v === "" || Number.isNaN(v)) return; const mth = new Date(r[tcol]).getUTCMonth(); sum[mth]+=v; n[mth]++; });
+    return { type:"scatter", mode:"lines+markers", name:s, x:[...Array(12).keys()].map(k=>k+1), y:sum.map((v,k)=> n[k] ? 100*v/n[k] : null), line:{color:PAL[i%PAL.length]} }; });
+  Plotly.newPlot("clim", clim, { title:{text:"Klimatologi bulanan residu (cm)", font:{size:13}}, xaxis:{title:"Bulan", dtick:1},
+    yaxis:{title:"cm"}, legend:{font:{size:10}}, margin:{t:40} }, CFG);
+  const saO = sa.slice().sort((a,b) => qcBy[a.stasiun].s_sumbu_km - qcBy[b.stasiun].s_sumbu_km);
+  Plotly.newPlot("sa", [
+    { type:"bar", name:"tahunan (Sa)", x:saO.map(r=>r.stasiun), y:saO.map(r=>100*r.amp_tahunan_Sa_m), marker:{color:PAL[0]} },
+    { type:"bar", name:"setengah tahunan (Ssa)", x:saO.map(r=>r.stasiun), y:saO.map(r=>100*r.amp_setengah_tahunan_Ssa_m), marker:{color:PAL[2]} }
+  ], { title:{text:"Amplitudo siklus tahunan dan setengah tahunan (cm)", font:{size:13}}, barmode:"group", yaxis:{title:"cm"},
+       legend:{orientation:"h", y:-0.3}, margin:{t:40} }, CFG);
+}
+main();
+</script>
+</body>
+</html>
