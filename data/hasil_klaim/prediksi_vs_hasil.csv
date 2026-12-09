@@ -1,0 +1,11 @@
+besaran,prediksi_H3,hasil,sumber_hasil
+Panjang selat L (km),~800 [A],907,panjang sumbu TPXO (profil_sumbu.csv)
+Kedalaman rata-rata sumbu H (m),30-50 [A],"50 (median 41; utara 79, selatan 28)",hz TPXO10 rata-rata penampang
+Cepat rambat c = sqrt(gH) (m/s),17-22,22,dari H hasil
+Panjang gelombang M2 (km),767-990,teori 989; fit 2-gelombang 860,fit_dua_gelombang.csv
+L / lambda,0.81-1.04,0.92 (teori); 1.05 (fit),
+Total beda fase M2 sepanjang selat (deg),291-375 (bila progresif),stasiun 352 (Ko Taphao Noi->Tanjong Pagar); TPXO 347,"harmonik_stasiun.csv, profil_sumbu.csv"
+Amplitudo M2 (m),~1.0 [A],stasiun 0.61-1.38 (maks Kelang),harmonik_stasiun.csv
+Rasio gelombang pantul r = |eta-|/|eta+| (M2),isi dari proposal H3,median 0.28; 90% titik < 0.51; fit: 0.28,"profil_sumbu.csv, fit_dua_gelombang.csv"
+Beda fase elevasi-arus (deg),isi dari proposal H3,median 19; 70% titik < 30,profil_sumbu.csv
+Dumai di zona gelombang berdiri? (H4),ya (hipotesis H4),"r = 0.41, beda fase 16 deg di s = 592 km",profil_sumbu.csv
